@@ -1,0 +1,9 @@
+{
+  "name": "emme-portia-rsvp",
+  "private": true,
+  "scripts": {
+    "config": "node scripts/generate-config.js",
+    "build": "node scripts/generate-config.js",
+    "start": "npm run config && python3 -m http.server 8080"
+  }
+}

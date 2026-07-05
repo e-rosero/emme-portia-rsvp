@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>RSVP Tracker | Emme & Portia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <main class="page page--wide">
+    <section id="login-section" class="login-card form-card" aria-labelledby="login-title">
+      <h1 id="login-title" class="form-title">RSVP Tracker</h1>
+      <p class="form-intro">Emme &amp; Portia · November 27, 2026</p>
+
+      <form id="login-form">
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" required autocomplete="current-password" placeholder="Enter tracker password">
+        </div>
+        <p id="login-error" class="message message--error" hidden>Incorrect password.</p>
+        <button type="submit" class="btn">View RSVPs</button>
+      </form>
+    </section>
+
+    <section id="tracker-section" class="hidden" aria-labelledby="tracker-title">
+      <header class="header">
+        <h1 id="tracker-title" class="header__names">RSVP Tracker</h1>
+        <p class="header__subtitle">Emme &amp; Portia · November 27, 2026</p>
+      </header>
+
+      <div class="stats">
+        <div class="stat-card">
+          <div id="stat-total" class="stat-card__value">0</div>
+          <div class="stat-card__label">Total Invited</div>
+        </div>
+        <div class="stat-card">
+          <div id="stat-responded" class="stat-card__value">0</div>
+          <div class="stat-card__label">Responded</div>
+        </div>
+        <div class="stat-card">
+          <div id="stat-pending" class="stat-card__value">0</div>
+          <div class="stat-card__label">Pending</div>
+        </div>
+        <div class="stat-card">
+          <div id="stat-attending" class="stat-card__value">0</div>
+          <div class="stat-card__label">Attending</div>
+        </div>
+        <div class="stat-card">
+          <div id="stat-guests" class="stat-card__value">0</div>
+          <div class="stat-card__label">Total Headcount</div>
+        </div>
+        <div class="stat-card">
+          <div id="stat-declined" class="stat-card__value">0</div>
+          <div class="stat-card__label">Declined</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input type="search" id="search" placeholder="Search by name…" aria-label="Search guests">
+        <button type="button" class="btn btn--small" id="add-guest-btn">Add Guest</button>
+        <button type="button" class="btn btn--small" id="refresh-btn">Refresh</button>
+        <button type="button" class="btn btn--small" id="export-btn">Export CSV</button>
+        <button type="button" class="btn btn--small" id="logout-btn">Log Out</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Status</th>
+              <th>Plus One Allowed</th>
+              <th>Plus One</th>
+              <th>Message</th>
+              <th>Submitted</th>
+            </tr>
+          </thead>
+          <tbody id="rsvp-table-body">
+            <tr><td colspan="6">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div id="add-guest-modal" class="modal hidden" role="dialog" aria-labelledby="add-guest-title" aria-modal="true">
+      <div class="modal__backdrop" id="add-guest-backdrop"></div>
+      <div class="modal__card form-card">
+        <h2 id="add-guest-title" class="form-title">Add Guest</h2>
+        <p class="form-intro">Add a name to the invite list</p>
+
+        <form id="add-guest-form">
+          <div class="field">
+            <label for="new-guest-name">Full Name</label>
+            <input type="text" id="new-guest-name" name="full_name" required placeholder="Guest full name" autocomplete="off">
+          </div>
+
+          <label class="checkbox-label">
+            <input type="checkbox" id="new-guest-plus-one" name="allows_plus_one">
+            <span>Allow plus one</span>
+          </label>
+
+          <p id="add-guest-error" class="message message--error" hidden></p>
+
+          <div class="modal__actions">
+            <button type="button" class="btn btn--small" id="cancel-add-guest">Cancel</button>
+            <button type="submit" class="btn btn--small" id="save-guest-btn">Save Guest</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="delete-guest-modal" class="modal hidden" role="dialog" aria-labelledby="delete-guest-title" aria-modal="true">
+      <div class="modal__backdrop" id="delete-guest-backdrop"></div>
+      <div class="modal__card form-card">
+        <h2 id="delete-guest-title" class="form-title">Delete Guest</h2>
+        <p id="delete-guest-message" class="form-intro"></p>
+        <p id="delete-guest-error" class="message message--error" hidden></p>
+        <div class="modal__actions">
+          <button type="button" class="btn btn--small" id="cancel-delete-guest">Cancel</button>
+          <button type="button" class="btn btn--small" id="confirm-delete-guest">Continue</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  </script>
+  <script src="js/tracker.js"></script>
+</body>
+</html>

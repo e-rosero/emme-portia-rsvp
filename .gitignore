@@ -1,0 +1,5 @@
+.env.local
+node_modules/
+js/config.js
+Home.png
+Home (1).png

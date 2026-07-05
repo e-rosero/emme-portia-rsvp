@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="RSVP for Emme & Portia's wedding — November 27, 2026">
+  <title>RSVP | Emme & Portia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <main class="page">
+    <header class="header">
+      <h1 class="header__names">Emme &amp; Portia</h1>
+      <p class="header__subtitle">Request the pleasure of your company</p>
+      <p class="header__date">November 27, 2026 &nbsp;·&nbsp; 3:00 PM</p>
+      <p class="header__date">L'Aquinum Garden Antipolo Event Venue</p>
+    </header>
+
+    <section class="form-card" aria-labelledby="rsvp-title">
+      <h2 id="rsvp-title" class="form-title">RSVP</h2>
+      <p class="form-intro">Please respond by October 15, 2026</p>
+
+      <form id="rsvp-form" novalidate>
+        <div class="field search-field">
+          <label for="guest-search">Find Your Name</label>
+          <input
+            type="search"
+            id="guest-search"
+            name="guest_search"
+            required
+            autocomplete="off"
+            placeholder="Start typing your name…"
+            aria-autocomplete="list"
+            aria-controls="search-results"
+            aria-expanded="false"
+          >
+          <ul id="search-results" class="search-results" role="listbox" hidden></ul>
+          <input type="hidden" id="guest-id" name="guest_id" required>
+          <p id="selected-guest" class="selected-guest" hidden></p>
+        </div>
+
+        <fieldset class="field">
+          <legend>Will you be attending?</legend>
+          <div class="radio-group">
+            <div class="radio-option">
+              <input type="radio" id="attending-yes" name="attending" value="yes" required>
+              <label for="attending-yes">Joyfully Accept</label>
+            </div>
+            <div class="radio-option">
+              <input type="radio" id="attending-no" name="attending" value="no">
+              <label for="attending-no">Regretfully Decline</label>
+            </div>
+          </div>
+        </fieldset>
+
+        <div id="plus-one-section" class="field conditional">
+          <label class="checkbox-label">
+            <input type="checkbox" id="has-plus-one" name="has_plus_one">
+            <span>Add a plus one</span>
+          </label>
+
+          <div id="plus-one-field" class="conditional">
+            <label for="plus_one_name">Plus One Name</label>
+            <input type="text" id="plus_one_name" name="plus_one_name" placeholder="Enter your guest's full name">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="message">Message to the Couple <span class="optional-mark">(optional)</span></label>
+          <textarea id="message" name="message" placeholder="Optional note or well wishes"></textarea>
+        </div>
+
+        <button type="submit" class="btn" id="submit-btn">Submit RSVP</button>
+
+        <div id="form-message" class="message" hidden role="status"></div>
+      </form>
+    </section>
+
+    <p class="footer-note">With love, Emme &amp; Portia</p>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  </script>
+  <script src="js/rsvp.js"></script>
+</body>
+</html>
