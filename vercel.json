@@ -3,5 +3,8 @@
   "framework": null,
   "installCommand": "npm install",
   "buildCommand": "npm run build",
-  "outputDirectory": "."
+  "outputDirectory": ".",
+  "rewrites": [
+    { "source": "/tracker", "destination": "/tracker.html" }
+  ]
 }
