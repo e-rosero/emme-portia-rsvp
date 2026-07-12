@@ -31,12 +31,15 @@
   let allGuests = [];
   let guestToDelete = null;
   let deleteConfirmStep = 1;
+  let deleteMode = 'primary';
+  let rsvpGuestRemoval = null;
 
   const DEMO_GUESTS = [
     {
       id: 'demo-1',
       full_name: 'Juan Dela Cruz',
       secondary_guest_names: ['Maria Dela Cruz'],
+      rsvp_additional_guest_names: [],
       attending: null,
       message: null,
       rsvp_submitted_at: null,
@@ -45,6 +48,7 @@
       id: 'demo-2',
       full_name: 'Maria Santos',
       secondary_guest_names: [],
+      rsvp_additional_guest_names: [],
       attending: null,
       message: null,
       rsvp_submitted_at: null,
@@ -53,6 +57,7 @@
       id: 'demo-3',
       full_name: 'Emme Garcia',
       secondary_guest_names: [],
+      rsvp_additional_guest_names: [],
       attending: null,
       message: null,
       rsvp_submitted_at: null,
@@ -61,35 +66,83 @@
       id: 'demo-4',
       full_name: 'Portia Reyes',
       secondary_guest_names: [],
+      rsvp_additional_guest_names: [],
       attending: null,
       message: null,
       rsvp_submitted_at: null,
     },
   ];
 
-  function getSecondaryGuests(guest) {
-    if (!guest) return [];
-    const names = guest.secondary_guest_names;
-    if (!Array.isArray(names)) return [];
-    return names.map((name) => String(name).trim()).filter(Boolean);
+  function parseNameArray(value) {
+    if (!Array.isArray(value)) return [];
+    return value.map((name) => String(name).trim()).filter(Boolean);
+  }
+
+  function getTrackerSecondaryGuests(guest) {
+    return parseNameArray(guest?.secondary_guest_names);
+  }
+
+  function getRsvpAdditionalGuests(guest) {
+    return parseNameArray(guest?.rsvp_additional_guest_names);
   }
 
   function getGuestsAllowedCount(guest) {
-    return getSecondaryGuests(guest).length;
+    return getTrackerSecondaryGuests(guest).length;
   }
 
   function getPartyHeadcount(guest) {
     if (guest?.attending !== 'yes') return 0;
-    return 1 + getSecondaryGuests(guest).length;
-  }
-
-  function formatSecondaryGuests(guest) {
-    const names = getSecondaryGuests(guest);
-    return names.length ? names.join(', ') : '—';
+    return 1 + getTrackerSecondaryGuests(guest).length + getRsvpAdditionalGuests(guest).length;
   }
 
   function getAllGuestNames(guest) {
-    return [guest.full_name, ...getSecondaryGuests(guest)];
+    return [
+      guest.full_name,
+      ...getTrackerSecondaryGuests(guest),
+      ...getRsvpAdditionalGuests(guest),
+    ];
+  }
+
+  function renderSecondaryGuestsCell(guest) {
+    const trackerGuests = getTrackerSecondaryGuests(guest);
+    const rsvpGuests = getRsvpAdditionalGuests(guest);
+
+    if (!trackerGuests.length && !rsvpGuests.length) {
+      return '<span class="secondary-guest-empty">—</span>';
+    }
+
+    const trackerItems = trackerGuests
+      .map(
+        (name) => `
+        <li class="secondary-guest-item">
+          <div class="secondary-guest-item__meta">
+            <span class="secondary-guest-item__name">${escapeHtml(name)}</span>
+            <span class="badge badge--tracker">Tracker</span>
+          </div>
+        </li>`
+      )
+      .join('');
+
+    const rsvpItems = rsvpGuests
+      .map(
+        (name, index) => `
+        <li class="secondary-guest-item">
+          <div class="secondary-guest-item__meta">
+            <span class="secondary-guest-item__name">${escapeHtml(name)}</span>
+            <span class="badge badge--rsvp">RSVP</span>
+          </div>
+          <button
+            type="button"
+            class="btn-delete-secondary"
+            data-remove-rsvp-guest-id="${guest.id}"
+            data-remove-rsvp-guest-index="${index}"
+            aria-label="Remove ${escapeHtml(name)}"
+          >×</button>
+        </li>`
+      )
+      .join('');
+
+    return `<ul class="secondary-guest-list">${trackerItems}${rsvpItems}</ul>`;
   }
 
   function isConfigured() {
@@ -224,7 +277,7 @@
         </td>
         <td><span class="badge ${badgeClass(g.attending)}">${statusLabel(g.attending)}</span></td>
         <td>${guestsAllowedLabel(g)}</td>
-        <td>${escapeHtml(formatSecondaryGuests(g))}</td>
+        <td>${renderSecondaryGuestsCell(g)}</td>
         <td>${escapeHtml(g.message || '—')}</td>
         <td>${formatDate(g.rsvp_submitted_at)}</td>
       </tr>`
@@ -309,6 +362,8 @@
 
   function openDeleteGuestModal(guest) {
     if (!deleteGuestModal || !deleteGuestMessage || !confirmDeleteGuestBtn) return;
+    deleteMode = 'primary';
+    rsvpGuestRemoval = null;
     guestToDelete = guest;
     deleteConfirmStep = 1;
     deleteGuestError.hidden = true;
@@ -317,9 +372,23 @@
     deleteGuestModal.classList.remove('hidden');
   }
 
+  function openDeleteRsvpSecondaryModal(guest, guestName) {
+    if (!deleteGuestModal || !deleteGuestMessage || !confirmDeleteGuestBtn) return;
+    deleteMode = 'rsvp-secondary';
+    guestToDelete = null;
+    rsvpGuestRemoval = { guest, guestName };
+    deleteConfirmStep = 1;
+    deleteGuestError.hidden = true;
+    deleteGuestMessage.textContent = `Remove ${guestName} from ${guest.full_name}'s party?`;
+    confirmDeleteGuestBtn.textContent = 'Continue';
+    deleteGuestModal.classList.remove('hidden');
+  }
+
   function closeDeleteGuestModal() {
     deleteGuestModal.classList.add('hidden');
     guestToDelete = null;
+    rsvpGuestRemoval = null;
+    deleteMode = 'primary';
     deleteConfirmStep = 1;
     deleteGuestError.hidden = true;
     confirmDeleteGuestBtn.disabled = false;
@@ -330,6 +399,17 @@
   deleteGuestBackdrop?.addEventListener('click', closeDeleteGuestModal);
 
   tableBody?.addEventListener('click', (e) => {
+    const removeRsvpBtn = e.target.closest('[data-remove-rsvp-guest-id]');
+    if (removeRsvpBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const guest = allGuests.find((g) => g.id === removeRsvpBtn.dataset.removeRsvpGuestId);
+      const guestIndex = Number(removeRsvpBtn.dataset.removeRsvpGuestIndex);
+      const guestName = guest ? getRsvpAdditionalGuests(guest)[guestIndex] : null;
+      if (guest && guestName) openDeleteRsvpSecondaryModal(guest, guestName);
+      return;
+    }
+
     const btn = e.target.closest('[data-delete-id]');
     if (!btn) return;
     e.preventDefault();
@@ -350,7 +430,59 @@
     if (error) throw error;
   }
 
+  async function removeRsvpSecondaryGuest(guestId, guestName) {
+    const guest = allGuests.find((g) => g.id === guestId);
+    if (!guest) throw new Error('Guest not found.');
+
+    const updatedNames = getRsvpAdditionalGuests(guest).filter((name) => name !== guestName);
+
+    if (!isConfigured()) {
+      const guests = JSON.parse(localStorage.getItem('wedding_guests') || JSON.stringify(DEMO_GUESTS));
+      const index = guests.findIndex((g) => g.id === guestId);
+      if (index === -1) throw new Error('Guest not found.');
+      guests[index].rsvp_additional_guest_names = updatedNames;
+      localStorage.setItem('wedding_guests', JSON.stringify(guests));
+      return;
+    }
+
+    const { error } = await supabaseClient
+      .from('wedding_guests')
+      .update({ rsvp_additional_guest_names: updatedNames })
+      .eq('id', guestId);
+
+    if (error) throw error;
+  }
+
   confirmDeleteGuestBtn?.addEventListener('click', async () => {
+    if (deleteMode === 'rsvp-secondary') {
+      if (!rsvpGuestRemoval) return;
+
+      deleteGuestError.hidden = true;
+
+      if (deleteConfirmStep === 1) {
+        deleteConfirmStep = 2;
+        deleteGuestMessage.textContent = `This guest was added via RSVP. Permanently remove ${rsvpGuestRemoval.guestName}?`;
+        confirmDeleteGuestBtn.textContent = 'Remove Guest';
+        return;
+      }
+
+      confirmDeleteGuestBtn.disabled = true;
+      confirmDeleteGuestBtn.textContent = 'Removing…';
+
+      try {
+        await removeRsvpSecondaryGuest(rsvpGuestRemoval.guest.id, rsvpGuestRemoval.guestName);
+        closeDeleteGuestModal();
+        await loadGuests();
+      } catch (err) {
+        console.error(err);
+        deleteGuestError.textContent = err.message || 'Could not remove guest. Please try again.';
+        deleteGuestError.hidden = false;
+        confirmDeleteGuestBtn.disabled = false;
+        confirmDeleteGuestBtn.textContent = 'Remove Guest';
+      }
+      return;
+    }
+
     if (!guestToDelete) return;
 
     deleteGuestError.hidden = true;
@@ -400,6 +532,7 @@
     const payload = {
       full_name: normalizedPrimary,
       secondary_guest_names: normalizedSecondary,
+      rsvp_additional_guest_names: [],
     };
 
     if (!isConfigured()) {
@@ -428,15 +561,13 @@
 
     const { data: existingGuests, error: fetchError } = await supabaseClient
       .from('wedding_guests')
-      .select('full_name, secondary_guest_names');
+      .select('full_name, secondary_guest_names, rsvp_additional_guest_names');
 
     if (fetchError) throw fetchError;
 
     for (const name of allNames) {
       const exists = (existingGuests || []).some((guest) =>
-        [guest.full_name, ...getSecondaryGuests(guest)].some(
-          (existingName) => existingName.toLowerCase() === name.toLowerCase()
-        )
+        getAllGuestNames(guest).some((existingName) => existingName.toLowerCase() === name.toLowerCase())
       );
       if (exists) {
         throw new Error(`A guest with this name already exists: ${name}`);
@@ -497,12 +628,22 @@
   });
 
   exportBtn?.addEventListener('click', () => {
-    const headers = ['Primary Guest', 'Attending', 'Guests Allowed', 'Secondary Guests', 'Message', 'Submitted', 'Party Size'];
+    const headers = [
+      'Primary Guest',
+      'Attending',
+      'Guests Allowed',
+      'Tracker Secondary Guests',
+      'RSVP Additional Guests',
+      'Message',
+      'Submitted',
+      'Party Size',
+    ];
     const rows = allGuests.map((g) => [
       g.full_name,
       g.attending ? statusLabel(g.attending) : 'Pending',
       getGuestsAllowedCount(g),
-      formatSecondaryGuests(g) === '—' ? '' : formatSecondaryGuests(g),
+      getTrackerSecondaryGuests(g).join('; '),
+      getRsvpAdditionalGuests(g).join('; '),
       g.message || '',
       g.rsvp_submitted_at || '',
       g.attending === 'yes' ? getPartyHeadcount(g) : g.attending === 'no' ? 0 : '',

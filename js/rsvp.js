@@ -20,6 +20,7 @@
 
   let selectedGuest = null;
   let listedSecondaryGuests = [];
+  let existingRsvpGuests = [];
   let searchTimeout = null;
 
   const DEMO_GUESTS = [
@@ -27,6 +28,7 @@
       id: 'demo-1',
       full_name: 'Juan Dela Cruz',
       secondary_guest_names: ['Maria Dela Cruz'],
+      rsvp_additional_guest_names: [],
       attending: null,
       message: null,
     },
@@ -34,6 +36,7 @@
       id: 'demo-2',
       full_name: 'Maria Santos',
       secondary_guest_names: [],
+      rsvp_additional_guest_names: [],
       attending: null,
       message: null,
     },
@@ -41,6 +44,7 @@
       id: 'demo-3',
       full_name: 'Emme Garcia',
       secondary_guest_names: [],
+      rsvp_additional_guest_names: [],
       attending: null,
       message: null,
     },
@@ -48,6 +52,7 @@
       id: 'demo-4',
       full_name: 'Portia Reyes',
       secondary_guest_names: [],
+      rsvp_additional_guest_names: [],
       attending: null,
       message: null,
     },
@@ -70,11 +75,17 @@
     localStorage.setItem('wedding_guests', JSON.stringify(guests));
   }
 
-  function getSecondaryGuests(guest) {
-    if (!guest) return [];
-    const names = guest.secondary_guest_names;
-    if (!Array.isArray(names)) return [];
-    return names.map((name) => String(name).trim()).filter(Boolean);
+  function parseNameArray(value) {
+    if (!Array.isArray(value)) return [];
+    return value.map((name) => String(name).trim()).filter(Boolean);
+  }
+
+  function getTrackerSecondaryGuests(guest) {
+    return parseNameArray(guest?.secondary_guest_names);
+  }
+
+  function getRsvpAdditionalGuests(guest) {
+    return parseNameArray(guest?.rsvp_additional_guest_names);
   }
 
   function getAdditionalGuestNamesFromForm() {
@@ -83,12 +94,12 @@
       .filter(Boolean);
   }
 
-  function getMergedSecondaryGuests() {
-    const additionalNames = getAdditionalGuestNamesFromForm();
+  function getMergedRsvpAdditionalGuests() {
+    const newNames = getAdditionalGuestNamesFromForm();
     const merged = [];
     const seen = new Set();
 
-    for (const name of [...listedSecondaryGuests, ...additionalNames]) {
+    for (const name of [...existingRsvpGuests, ...newNames]) {
       const key = name.toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
@@ -100,7 +111,7 @@
 
   function getPartySize() {
     if (!selectedGuest) return 0;
-    return 1 + getMergedSecondaryGuests().length;
+    return 1 + listedSecondaryGuests.length + getMergedRsvpAdditionalGuests().length;
   }
 
   function showMessage(text, type) {
@@ -202,7 +213,13 @@
       ${listedSecondaryGuests
         .map(
           (name) =>
-            `<li>${escapeHtml(name)} <span class="party-guest-list__role">(on your invite)</span></li>`
+            `<li>${escapeHtml(name)} <span class="party-guest-list__role">(tracker)</span></li>`
+        )
+        .join('')}
+      ${existingRsvpGuests
+        .map(
+          (name) =>
+            `<li>${escapeHtml(name)} <span class="party-guest-list__role">(added by you)</span></li>`
         )
         .join('')}
     `;
@@ -213,6 +230,7 @@
   function clearSelection() {
     selectedGuest = null;
     listedSecondaryGuests = [];
+    existingRsvpGuests = [];
     guestIdInput.value = '';
     selectedGuestEl.hidden = true;
     selectedGuestEl.textContent = '';
@@ -221,7 +239,8 @@
 
   function selectGuest(guest) {
     selectedGuest = guest;
-    listedSecondaryGuests = getSecondaryGuests(guest);
+    listedSecondaryGuests = getTrackerSecondaryGuests(guest);
+    existingRsvpGuests = getRsvpAdditionalGuests(guest);
     guestIdInput.value = guest.id;
     searchInput.value = guest.full_name;
     searchResults.hidden = true;
@@ -233,10 +252,10 @@
       const radio = form.querySelector(`input[name="attending"][value="${guest.attending}"]`);
       if (radio) radio.checked = true;
     } else {
-      const secondaryCount = listedSecondaryGuests.length;
+      const inviteCount = listedSecondaryGuests.length;
       selectedGuestEl.textContent =
-        secondaryCount > 0
-          ? `Selected: ${guest.full_name} (+ ${secondaryCount} on your invite)`
+        inviteCount > 0
+          ? `Selected: ${guest.full_name} (+ ${inviteCount} on your invite)`
           : `Selected: ${guest.full_name}`;
     }
     selectedGuestEl.hidden = false;
@@ -361,6 +380,14 @@
       seen.add(key);
     }
 
+    for (const name of existingRsvpGuests) {
+      const key = name.toLowerCase();
+      if (seen.has(key)) {
+        return `Duplicate RSVP guest: ${name}`;
+      }
+      seen.add(key);
+    }
+
     for (const name of additionalNames) {
       const key = name.toLowerCase();
       if (seen.has(key)) {
@@ -372,7 +399,7 @@
     return null;
   }
 
-  async function submitRsvp(guestId, attending, message, secondaryGuestNames) {
+  async function submitRsvp(guestId, attending, message, rsvpAdditionalGuestNames) {
     const payload = {
       attending,
       message: message || null,
@@ -380,7 +407,7 @@
     };
 
     if (attending === 'yes') {
-      payload.secondary_guest_names = secondaryGuestNames;
+      payload.rsvp_additional_guest_names = rsvpAdditionalGuestNames;
     }
 
     if (!isConfigured()) {
@@ -413,7 +440,7 @@
       return;
     }
 
-    let secondaryGuestNames = listedSecondaryGuests;
+    let rsvpAdditionalGuestNames = existingRsvpGuests;
 
     if (attending === 'yes') {
       const validationError = validateAdditionalGuests();
@@ -421,15 +448,16 @@
         showMessage(validationError, 'error');
         return;
       }
-      secondaryGuestNames = getMergedSecondaryGuests();
+      rsvpAdditionalGuestNames = getMergedRsvpAdditionalGuests();
     }
 
     submitBtn.disabled = true;
     submitBtn.textContent = 'Sending…';
 
     try {
-      await submitRsvp(guestIdInput.value, attending, message, secondaryGuestNames);
-      const partySize = attending === 'yes' ? 1 + secondaryGuestNames.length : 0;
+      await submitRsvp(guestIdInput.value, attending, message, rsvpAdditionalGuestNames);
+      const partySize =
+        attending === 'yes' ? 1 + listedSecondaryGuests.length + rsvpAdditionalGuestNames.length : 0;
       showMessage(
         attending === 'no'
           ? 'Thank you for letting us know. We will miss you!'

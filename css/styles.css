@@ -389,6 +389,64 @@ tr:last-child td {
   font-style: italic;
 }
 
+.badge--tracker {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.badge--rsvp {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.secondary-guest-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.secondary-guest-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.secondary-guest-item__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.secondary-guest-item__name {
+  font-size: 0.85rem;
+}
+
+.btn-delete-secondary {
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: var(--white);
+  font-family: var(--font-serif);
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.btn-delete-secondary:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: var(--white);
+}
+
+.secondary-guest-empty {
+  opacity: 0.6;
+}
+
 .required-mark {
   opacity: 0.8;
 }
