@@ -115,10 +115,9 @@
       .map(
         (name) => `
         <li class="secondary-guest-item">
-          <div class="secondary-guest-item__meta">
-            <span class="secondary-guest-item__name">${escapeHtml(name)}</span>
-            <span class="badge badge--tracker">Tracker</span>
-          </div>
+          <span class="secondary-guest-item__name">${escapeHtml(name)}</span>
+          <span class="badge badge--source badge--tracker">Tracker</span>
+          <span class="secondary-guest-item__action" aria-hidden="true"></span>
         </li>`
       )
       .join('');
@@ -127,17 +126,17 @@
       .map(
         (name, index) => `
         <li class="secondary-guest-item">
-          <div class="secondary-guest-item__meta">
-            <span class="secondary-guest-item__name">${escapeHtml(name)}</span>
-            <span class="badge badge--rsvp">RSVP</span>
-          </div>
-          <button
-            type="button"
-            class="btn-delete-secondary"
-            data-remove-rsvp-guest-id="${guest.id}"
-            data-remove-rsvp-guest-index="${index}"
-            aria-label="Remove ${escapeHtml(name)}"
-          >×</button>
+          <span class="secondary-guest-item__name">${escapeHtml(name)}</span>
+          <span class="badge badge--source badge--rsvp">RSVP</span>
+          <span class="secondary-guest-item__action">
+            <button
+              type="button"
+              class="btn-delete-secondary"
+              data-remove-rsvp-guest-id="${guest.id}"
+              data-remove-rsvp-guest-index="${index}"
+              aria-label="Remove ${escapeHtml(name)}"
+            >×</button>
+          </span>
         </li>`
       )
       .join('');
