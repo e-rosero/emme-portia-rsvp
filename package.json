@@ -4,6 +4,7 @@
   "scripts": {
     "config": "node scripts/generate-config.js",
     "build": "node scripts/generate-config.js",
+    "dev": "npm run start",
     "start": "npm run config && python3 -m http.server 8080"
   }
 }

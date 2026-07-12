@@ -499,6 +499,37 @@ tr:last-child td {
   gap: 1rem;
 }
 
+.additional-guest-fields {
+  margin-top: 1rem;
+}
+
+.additional-guest-fields .field-label {
+  margin-bottom: 0.75rem;
+}
+
+.party-guest-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.party-guest-list li {
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+}
+
+.party-guest-list__role {
+  opacity: 0.75;
+  font-size: 0.85em;
+}
+
+#additional-guests-section {
+  margin-top: 1.25rem;
+}
+
 .guest-name-field {
   margin-bottom: 0;
 }

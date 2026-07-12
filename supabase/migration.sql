@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS public.wedding_guests (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   full_name text NOT NULL,
   allows_plus_one boolean NOT NULL DEFAULT false,
+  secondary_guest_names text[] NOT NULL DEFAULT '{}',
   attending text CHECK (attending IS NULL OR attending IN ('yes', 'no')),
   plus_one_name text,
   message text,
@@ -54,6 +55,9 @@ ALTER TABLE public.wedding_guests
 
 ALTER TABLE public.wedding_guests
   ADD COLUMN IF NOT EXISTS allows_plus_one boolean NOT NULL DEFAULT false;
+
+ALTER TABLE public.wedding_guests
+  ADD COLUMN IF NOT EXISTS secondary_guest_names text[] NOT NULL DEFAULT '{}';
 
 -- Sample guests (edit or add your full list in Table Editor)
 INSERT INTO public.wedding_guests (full_name)

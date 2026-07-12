@@ -73,8 +73,8 @@
             <tr>
               <th>Name</th>
               <th>Status</th>
-              <th>Plus One Allowed</th>
-              <th>Plus One</th>
+              <th>Guests Allowed</th>
+              <th>Secondary Guests</th>
               <th>Message</th>
               <th>Submitted</th>
             </tr>
@@ -90,18 +90,28 @@
       <div class="modal__backdrop" id="add-guest-backdrop"></div>
       <div class="modal__card form-card">
         <h2 id="add-guest-title" class="form-title">Add Guest</h2>
-        <p class="form-intro">Add a name to the invite list</p>
+        <p class="form-intro">Add a primary guest and any secondary guests on the same invite</p>
 
         <form id="add-guest-form">
           <div class="field">
-            <label for="new-guest-name">Full Name</label>
-            <input type="text" id="new-guest-name" name="full_name" required placeholder="Guest full name" autocomplete="off">
+            <label for="new-guest-name">Primary Guest</label>
+            <input type="text" id="new-guest-name" name="full_name" required placeholder="Primary guest full name" autocomplete="off">
           </div>
 
-          <label class="checkbox-label">
-            <input type="checkbox" id="new-guest-plus-one" name="allows_plus_one">
-            <span>Allow plus one</span>
-          </label>
+          <div class="field">
+            <label for="additional-guest-count">Number of secondary guests</label>
+            <input
+              type="number"
+              id="additional-guest-count"
+              name="additional_guest_count"
+              min="0"
+              max="20"
+              value="0"
+              inputmode="numeric"
+            >
+          </div>
+
+          <div id="additional-guest-fields" class="additional-guest-fields" hidden></div>
 
           <p id="add-guest-error" class="message message--error" hidden></p>
 

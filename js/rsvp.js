@@ -8,23 +8,49 @@
   const searchResults = document.getElementById('search-results');
   const guestIdInput = document.getElementById('guest-id');
   const selectedGuestEl = document.getElementById('selected-guest');
-  const plusOneSection = document.getElementById('plus-one-section');
-  const hasPlusOneCheckbox = document.getElementById('has-plus-one');
-  const plusOneField = document.getElementById('plus-one-field');
-  const plusOneInput = document.getElementById('plus_one_name');
+  const partySection = document.getElementById('party-section');
+  const partyGuestList = document.getElementById('party-guest-list');
+  const additionalGuestCountInput = document.getElementById('additional-guest-count');
+  const additionalGuestFields = document.getElementById('additional-guest-fields');
+  const partyCount = document.getElementById('party-count');
   const messageInput = document.getElementById('message');
   const attendingRadios = form.querySelectorAll('input[name="attending"]');
 
   if (!form) return;
 
   let selectedGuest = null;
+  let listedSecondaryGuests = [];
   let searchTimeout = null;
 
   const DEMO_GUESTS = [
-    { id: 'demo-1', full_name: 'Juan Dela Cruz', allows_plus_one: true, attending: null, plus_one_name: null, message: null },
-    { id: 'demo-2', full_name: 'Maria Santos', allows_plus_one: false, attending: null, plus_one_name: null, message: null },
-    { id: 'demo-3', full_name: 'Emme Garcia', allows_plus_one: false, attending: null, plus_one_name: null, message: null },
-    { id: 'demo-4', full_name: 'Portia Reyes', allows_plus_one: false, attending: null, plus_one_name: null, message: null },
+    {
+      id: 'demo-1',
+      full_name: 'Juan Dela Cruz',
+      secondary_guest_names: ['Maria Dela Cruz'],
+      attending: null,
+      message: null,
+    },
+    {
+      id: 'demo-2',
+      full_name: 'Maria Santos',
+      secondary_guest_names: [],
+      attending: null,
+      message: null,
+    },
+    {
+      id: 'demo-3',
+      full_name: 'Emme Garcia',
+      secondary_guest_names: [],
+      attending: null,
+      message: null,
+    },
+    {
+      id: 'demo-4',
+      full_name: 'Portia Reyes',
+      secondary_guest_names: [],
+      attending: null,
+      message: null,
+    },
   ];
 
   function isConfigured() {
@@ -44,8 +70,37 @@
     localStorage.setItem('wedding_guests', JSON.stringify(guests));
   }
 
-  function guestAllowsPlusOne(guest) {
-    return Boolean(guest?.allows_plus_one);
+  function getSecondaryGuests(guest) {
+    if (!guest) return [];
+    const names = guest.secondary_guest_names;
+    if (!Array.isArray(names)) return [];
+    return names.map((name) => String(name).trim()).filter(Boolean);
+  }
+
+  function getAdditionalGuestNamesFromForm() {
+    return Array.from(additionalGuestFields.querySelectorAll('[data-additional-guest-input]'))
+      .map((input) => input.value.trim())
+      .filter(Boolean);
+  }
+
+  function getMergedSecondaryGuests() {
+    const additionalNames = getAdditionalGuestNamesFromForm();
+    const merged = [];
+    const seen = new Set();
+
+    for (const name of [...listedSecondaryGuests, ...additionalNames]) {
+      const key = name.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(name);
+    }
+
+    return merged;
+  }
+
+  function getPartySize() {
+    if (!selectedGuest) return 0;
+    return 1 + getMergedSecondaryGuests().length;
   }
 
   function showMessage(text, type) {
@@ -64,68 +119,130 @@
     return div.innerHTML;
   }
 
-  function resetPlusOneFields() {
-    hasPlusOneCheckbox.checked = false;
-    plusOneField.classList.remove('is-visible');
-    plusOneInput.value = '';
+  function resetAdditionalGuestFields() {
+    if (additionalGuestCountInput) additionalGuestCountInput.value = '0';
+    renderAdditionalGuestFields(0);
   }
 
-  function togglePlusOneSection() {
+  function renderAdditionalGuestFields(count) {
+    const safeCount = Math.max(0, Math.min(20, Number(count) || 0));
+
+    if (!safeCount) {
+      additionalGuestFields.innerHTML = '';
+      additionalGuestFields.hidden = true;
+      updatePartyCount();
+      return;
+    }
+
+    additionalGuestFields.hidden = false;
+    additionalGuestFields.innerHTML = `
+      <p class="field-label">Additional guest names</p>
+      <div class="guest-names-list">
+        ${Array.from({ length: safeCount }, (_, index) => {
+          const guestNumber = index + 1;
+          return `
+            <div class="field guest-name-field">
+              <label for="additional-guest-name-${guestNumber}">Guest ${guestNumber}</label>
+              <input
+                type="text"
+                id="additional-guest-name-${guestNumber}"
+                name="additional_guest_name_${guestNumber}"
+                required
+                placeholder="Full name"
+                autocomplete="off"
+                data-additional-guest-input
+              >
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    additionalGuestFields.querySelectorAll('[data-additional-guest-input]').forEach((input) => {
+      input.addEventListener('input', updatePartyCount);
+    });
+
+    updatePartyCount();
+  }
+
+  function updatePartyCount() {
+    if (!selectedGuest || form.querySelector('input[name="attending"]:checked')?.value === 'no') {
+      partyCount.hidden = true;
+      partyCount.textContent = '';
+      return;
+    }
+
+    const partySize = getPartySize();
+    partyCount.textContent =
+      partySize === 1
+        ? 'Total guests in your party: 1'
+        : `Total guests in your party: ${partySize}`;
+    partyCount.hidden = false;
+  }
+
+  function clearPartySection() {
+    partySection.classList.remove('is-visible');
+    partyGuestList.innerHTML = '';
+    resetAdditionalGuestFields();
+    partyCount.hidden = true;
+    partyCount.textContent = '';
+  }
+
+  function updatePartySection() {
     const attending = form.querySelector('input[name="attending"]:checked')?.value;
-    const canShow =
-      selectedGuest &&
-      guestAllowsPlusOne(selectedGuest) &&
-      attending !== 'no';
 
-    plusOneSection.classList.toggle('is-visible', canShow);
-
-    if (!canShow) {
-      resetPlusOneFields();
+    if (!selectedGuest || attending === 'no') {
+      clearPartySection();
+      return;
     }
-  }
 
-  function togglePlusOneField() {
-    plusOneField.classList.toggle('is-visible', hasPlusOneCheckbox.checked);
-    if (!hasPlusOneCheckbox.checked) {
-      plusOneInput.value = '';
-    }
+    partySection.classList.add('is-visible');
+    partyGuestList.innerHTML = `
+      <li>${escapeHtml(selectedGuest.full_name)} <span class="party-guest-list__role">(you)</span></li>
+      ${listedSecondaryGuests
+        .map(
+          (name) =>
+            `<li>${escapeHtml(name)} <span class="party-guest-list__role">(on your invite)</span></li>`
+        )
+        .join('')}
+    `;
+
+    updatePartyCount();
   }
 
   function clearSelection() {
     selectedGuest = null;
+    listedSecondaryGuests = [];
     guestIdInput.value = '';
     selectedGuestEl.hidden = true;
     selectedGuestEl.textContent = '';
-    plusOneSection.classList.remove('is-visible');
-    resetPlusOneFields();
+    clearPartySection();
   }
 
   function selectGuest(guest) {
     selectedGuest = guest;
+    listedSecondaryGuests = getSecondaryGuests(guest);
     guestIdInput.value = guest.id;
     searchInput.value = guest.full_name;
     searchResults.hidden = true;
     searchInput.setAttribute('aria-expanded', 'false');
+    resetAdditionalGuestFields();
 
     if (guest.attending) {
       selectedGuestEl.textContent = `You already RSVP'd. Submit again to update your response.`;
       const radio = form.querySelector(`input[name="attending"][value="${guest.attending}"]`);
       if (radio) radio.checked = true;
     } else {
-      selectedGuestEl.textContent = `Selected: ${guest.full_name}`;
+      const secondaryCount = listedSecondaryGuests.length;
+      selectedGuestEl.textContent =
+        secondaryCount > 0
+          ? `Selected: ${guest.full_name} (+ ${secondaryCount} on your invite)`
+          : `Selected: ${guest.full_name}`;
     }
     selectedGuestEl.hidden = false;
 
     messageInput.value = guest.message || '';
-    resetPlusOneFields();
-
-    if (guest.plus_one_name && guestAllowsPlusOne(guest)) {
-      hasPlusOneCheckbox.checked = true;
-      plusOneField.classList.add('is-visible');
-      plusOneInput.value = guest.plus_one_name;
-    }
-
-    togglePlusOneSection();
+    updatePartySection();
   }
 
   async function searchGuests(query) {
@@ -218,18 +335,53 @@
   });
 
   attendingRadios.forEach((radio) => {
-    radio.addEventListener('change', togglePlusOneSection);
+    radio.addEventListener('change', updatePartySection);
   });
 
-  hasPlusOneCheckbox.addEventListener('change', togglePlusOneField);
+  additionalGuestCountInput?.addEventListener('input', () => {
+    renderAdditionalGuestFields(additionalGuestCountInput.value);
+  });
 
-  async function submitRsvp(guestId, attending, plusOneName, message) {
+  function validateAdditionalGuests() {
+    const requestedCount = Math.max(0, Math.min(20, Number(additionalGuestCountInput?.value) || 0));
+    const additionalNames = getAdditionalGuestNamesFromForm();
+
+    if (requestedCount !== additionalNames.length) {
+      return 'Please fill in all additional guest names.';
+    }
+
+    const primaryKey = selectedGuest.full_name.toLowerCase();
+    const seen = new Set([primaryKey]);
+
+    for (const name of listedSecondaryGuests) {
+      const key = name.toLowerCase();
+      if (seen.has(key)) {
+        return `Duplicate name on your invite: ${name}`;
+      }
+      seen.add(key);
+    }
+
+    for (const name of additionalNames) {
+      const key = name.toLowerCase();
+      if (seen.has(key)) {
+        return `Each guest name must be unique: ${name}`;
+      }
+      seen.add(key);
+    }
+
+    return null;
+  }
+
+  async function submitRsvp(guestId, attending, message, secondaryGuestNames) {
     const payload = {
       attending,
-      plus_one_name: plusOneName,
       message: message || null,
       rsvp_submitted_at: new Date().toISOString(),
     };
+
+    if (attending === 'yes') {
+      payload.secondary_guest_names = secondaryGuestNames;
+    }
 
     if (!isConfigured()) {
       const guests = getDemoGuests();
@@ -250,9 +402,6 @@
 
     const attending = form.querySelector('input[name="attending"]:checked')?.value;
     const message = messageInput.value.trim();
-    const wantsPlusOne = hasPlusOneCheckbox.checked;
-    const plusOneName = plusOneInput.value.trim();
-    const canAddPlusOne = guestAllowsPlusOne(selectedGuest);
 
     if (!guestIdInput.value || !selectedGuest) {
       showMessage('Please search and select your name from the list.', 'error');
@@ -264,25 +413,29 @@
       return;
     }
 
-    if (attending === 'yes' && canAddPlusOne && wantsPlusOne && !plusOneName) {
-      showMessage('Please enter your plus one\'s name.', 'error');
-      return;
+    let secondaryGuestNames = listedSecondaryGuests;
+
+    if (attending === 'yes') {
+      const validationError = validateAdditionalGuests();
+      if (validationError) {
+        showMessage(validationError, 'error');
+        return;
+      }
+      secondaryGuestNames = getMergedSecondaryGuests();
     }
 
     submitBtn.disabled = true;
     submitBtn.textContent = 'Sending…';
 
     try {
-      await submitRsvp(
-        guestIdInput.value,
-        attending,
-        attending === 'yes' && canAddPlusOne && wantsPlusOne ? plusOneName : null,
-        message
-      );
+      await submitRsvp(guestIdInput.value, attending, message, secondaryGuestNames);
+      const partySize = attending === 'yes' ? 1 + secondaryGuestNames.length : 0;
       showMessage(
         attending === 'no'
           ? 'Thank you for letting us know. We will miss you!'
-          : 'Thank you! Your RSVP has been received. We cannot wait to celebrate with you.',
+          : partySize === 1
+            ? 'Thank you! Your RSVP has been received. We cannot wait to celebrate with you.'
+            : `Thank you! Your RSVP for ${partySize} guests has been received. We cannot wait to celebrate with you.`,
         'success'
       );
     } catch (err) {
